@@ -1,0 +1,45 @@
+RIDE GAME – raport testów
+=========================
+
+TESTY WYKONANE (automatycznie, Chromium headless + WebGL SwiftShader, Playwright 1.63.0)
+Pełne wyniki: tests/WYNIKI_TESTOW.txt, zrzuty ekranu: tests/screenshots/
+Wynik: 17/17 zaliczonych, node check.mjs – OK.
+
+ 1. Wczytanie obu GLB (Coastal.glb w pozycji zerowej, Astra_SportR.glb w skali 1), track.json,
+    zachowane CP_Start_Finish i CP_Sector_01..03, batchScenery: 47 instancji (3170 obiektów).
+    Rywale współdzielą geometrię z autem gracza, ich wnętrze jest ukryte.
+ 2. Garaż: osobne otwieranie drzwi / maski / klapy (kanały Hinge_* i SM_Strut_*), zmiana lakieru
+    AS2_Blue, widoki nadwozia, silnika i wnętrza, obrót myszą i zoom kółkiem; po wyjściu poza
+    garaż wszystkie zawiasy wracają do pozy zamkniętej; start dokładnie w sample(-4), kierunek +Z.
+ 3. Odliczanie 3-2-1, gaz (W) i skręt (A) z prawdziwych zdarzeń klawiatury, obrót SO_Steer_FL
+    zgodny z kątem skrętu, obrót SO_Spin_*, przełączanie kamer (C), widok z kokpitu przez AS2_Glass.
+ 4. Fizyka: przyspieszenie (0–100 km/h ok. 4 s), hamowanie z 78 km/h w 1,7 s, wsteczny (bieg R,
+    do ok. 29 km/h), ręczny – poślizg tyłu (prędkość boczna 8,8 m/s) i pełne odzyskanie trakcji.
+ 5. Bariery: kontakt uwzględnia szerokość/długość nadwozia i obrót, auto nie przechodzi przez
+    barierę, prędkość spada przy kontakcie.
+ 6. Reset (R): auto wraca na jezdnię w tym samym miejscu toru, bramki i okrążenia bez zmian.
+ 7. Tunel: wysokość auta równa wysokości jezdni (różnica 0,000 m), kamera 2,1 m nad jezdnią
+    (poniżej stropu), lokalne światła tunelu włączone i oświetlają karoserię.
+ 8. Oba mosty/wiadukty: wysokość auta zgodna z jezdnią (maks. 8,0 m i 15,5 m).
+ 9. Jazda pod prąd: komunikat „JEDZIESZ POD PRĄD!”; przejazd pod prąd i cofanie przez bramkę
+    jej nie zaliczają.
+10. Skrót: pominięcie bramki CP_Sector_01 sprawia, że CP_Sector_02 nie jest zaliczana.
+11. Pełny wyścig 3 okrążenia z 3 rywalami (autopilot testowy) → ekran wyników, zapis najlepszego
+    okrążenia i czasu całkowitego w localStorage.
+12. „Ponów” z ekranu wyników, pauza Esc i wznowienie.
+13. Jazda na czas bez rywali – pełne 3 okrążenia, rekordy widoczne w menu.
+14. Sterowanie dotykowe: gaz i skręt naraz (dwa palce), puszczenie jednego palca nie zwalnia drugiego.
+15. Szyba przezroczysta, minimapa rysuje oś toru, AudioContext uruchamia się po interakcji.
+16. Brak błędów w konsoli przez cały przebieg.
+17. Błąd pobrania GLB: komunikat po polsku i skuteczne „Ponów ładowanie”.
+Dodatkowo ręcznie sprawdzono zrzuty: menu, garaż, start, mosty, tunel, kokpit, marina z wodą,
+układ HUD i przycisków na emulowanym iPhonie 13 (poziomo).
+
+TESTY NIEWYKONANE (brak możliwości w tym środowisku)
+ - Wydajność (FPS) na prawdziwej karcie graficznej i prawdziwych telefonach – testy działały na
+   programowym renderze SwiftShader. Dynamiczne obniżanie rozdzielczości nie było mierzone na sprzęcie.
+ - Odsłuch dźwięku (brzmienie silnika, pisk opon) – sprawdzono tylko, że Web Audio startuje bez błędów.
+ - Prawdziwy wielodotyk na urządzeniu (test używał syntetycznych zdarzeń PointerEvent).
+ - Przeglądarki Firefox i Safari; uruchomienie start-windows.bat i start-macos.command na Windows/macOS
+   (serwer serve.mjs i python http.server sprawdzone na Linuksie).
+ - Subiektywne „czucie” prowadzenia przez człowieka – parametry dobrane na podstawie symulacji.

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1720">
+<title>RIDE GAME – Coastal City Riviera</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- Ładowanie -->
+<section id="loading" class="screen show">
+  <div class="brand"><b>RIDE</b> GAME</div>
+  <div class="sub">Coastal City Riviera</div>
+  <div class="bar"><i id="loadBar"></i></div>
+  <div id="loadText">Przygotowanie…</div>
+  <div id="loadError" class="error hidden">
+    <p id="loadErrorText"></p>
+    <button id="btnRetry" class="btn primary">Ponów ładowanie</button>
+  </div>
+</section>
+
+<!-- Menu główne -->
+<section id="menu" class="screen">
+  <div class="menuBox">
+    <div class="brand big"><b>RIDE</b> GAME</div>
+    <div class="sub">Coastal City Riviera · 2,86 km · 3 okrążenia</div>
+    <div class="menuBtns">
+      <button class="btn primary" data-mode="race">Wyścig <small>3 rywali · 3 okrążenia</small></button>
+      <button class="btn" data-mode="trial">Jazda na czas <small>bez rywali · 3 okrążenia</small></button>
+    </div>
+    <div class="records" id="records"></div>
+    <div class="help">
+      <div><kbd>W</kbd>/<kbd>↑</kbd> gaz · <kbd>S</kbd>/<kbd>↓</kbd> hamulec i wsteczny · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> skręt</div>
+      <div><kbd>Spacja</kbd> ręczny · <kbd>C</kbd> kamera · <kbd>R</kbd> powrót na drogę · <kbd>M</kbd> dźwięk · <kbd>Esc</kbd> pauza</div>
+    </div>
+    <button class="btn small" id="btnSoundMenu">Dźwięk: wł.</button>
+  </div>
+</section>
+
+<!-- Garaż -->
+<section id="garage" class="screen">
+  <div class="gPanel gLeft">
+    <div class="gLabel">Twoje auto</div>
+    <h2>ASTRA SPORT-R</h2>
+    <div class="specs" id="specs"></div>
+    <div class="gLabel">Lakier</div>
+    <div class="swatches" id="swatches"></div>
+  </div>
+  <div class="gPanel gRight">
+    <div class="gLabel">Widok</div>
+    <div class="seg" id="views">
+      <button data-view="body" class="on">Nadwozie</button>
+      <button data-view="interior">Wnętrze</button>
+      <button data-view="engine">Silnik</button>
+    </div>
+    <div class="gLabel">Otwórz</div>
+    <div class="seg" id="opens">
+      <button data-open="doors">Drzwi</button>
+      <button data-open="hood">Maska</button>
+      <button data-open="hatch">Klapa</button>
+    </div>
+    <div class="hint">Przeciągnij, aby obrócić · kółko / dwa palce – zoom</div>
+  </div>
+  <div class="gBottom">
+    <button class="btn" id="btnGarageBack">Wróć</button>
+    <div class="modeTag" id="modeTag"></div>
+    <button class="btn primary" id="btnStart">START</button>
+  </div>
+</section>
+
+<!-- HUD -->
+<section id="hud" class="hidden">
+  <div class="hTL">
+    <div class="pair"><div><span class="lab">POZ</span><b id="hPos">1</b><span class="of" id="hPosOf">/4</span></div>
+    <div><span class="lab">OKR</span><b id="hLap">1</b><span class="of">/3</span></div></div>
+    <div class="drivers" id="hDrivers"></div>
+  </div>
+  <div class="hTC">
+    <div class="lab">CZAS</div>
+    <div class="timer" id="hTime">00:00.00</div>
+    <div class="small">Okrążenie <span id="hLapTime">00:00.00</span> · Najlepsze <span id="hBest">--:--.--</span></div>
+    <div class="small" id="hSplit"></div>
+  </div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div class="hBR">
+    <div class="rpm"><i id="hRpm"></i></div>
+    <div class="spd"><b id="hSpeed">0</b><span>km/h</span></div>
+    <div class="gear" id="hGear">N</div>
+  </div>
+  <div id="wrongWay" class="hidden">JEDZIESZ POD PRĄD!</div>
+  <div id="toast"></div>
+  <button id="btnPauseTouch" class="tbtn tpause" aria-label="Pauza">II</button>
+</section>
+
+<div id="countdown" class="hidden"></div>
+
+<!-- Sterowanie dotykowe -->
+<section id="touch" class="hidden">
+  <div class="tleft">
+    <button class="tbtn" data-k="left">◀</button>
+    <button class="tbtn" data-k="right">▶</button>
+  </div>
+  <div class="tright">
+    <button class="tbtn small" data-k="cam">CAM</button>
+    <button class="tbtn small" data-k="reset">R</button>
+    <button class="tbtn" data-k="hand">RĘCZ</button>
+    <button class="tbtn" data-k="brake">HAM</button>
+    <button class="tbtn gas" data-k="gas">GAZ</button>
+  </div>
+</section>
+
+<!-- Pauza -->
+<section id="pause" class="screen dim">
+  <div class="menuBox">
+    <h2>PAUZA</h2>
+    <div class="menuBtns">
+      <button class="btn primary" id="btnResume">Wznów</button>
+      <button class="btn" id="btnRestart">Restart wyścigu</button>
+      <button class="btn" id="btnSound">Dźwięk: wł.</button>
+      <button class="btn" id="btnQuit">Menu główne</button>
+    </div>
+  </div>
+</section>
+
+<!-- Wyniki -->
+<section id="results" class="screen dim">
+  <div class="menuBox wide">
+    <h2 id="resTitle">WYNIKI</h2>
+    <table id="resTable"></table>
+    <div id="resLaps"></div>
+    <div class="menuBtns row">
+      <button class="btn primary" id="btnAgain">Ponów</button>
+      <button class="btn" id="btnToGarage">Garaż</button>
+      <button class="btn" id="btnToMenu">Menu</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

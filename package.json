@@ -1,0 +1,17 @@
+{
+  "name": "ride-game-riviera",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RIDE GAME – wyścig 3D na torze Coastal City Riviera (Three.js)",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node serve.mjs 8080",
+    "check": "node check.mjs",
+    "test": "node check.mjs && node tests/e2e.cjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "notes": "Three.js 0.180.0 jest dołączone lokalnie w vendor/three (licencja MIT: vendor/three/LICENSE). Gra nie wymaga instalacji paczek; playwright jest potrzebny tylko do testów."
+}

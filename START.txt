@@ -1,0 +1,16 @@
+RIDE GAME  /  COASTAL CITY RIVIERA
+
+1. Rozpakuj całe archiwum do nowego folderu. Pliki zawierają model mapy, Astrę, dane toru i narzędzia do budowy gry w Three.js.
+2. Otwórz folder w Claude Code. Wklej polecenie poniżej.
+
+Przeczytaj PROMPT_CLAUDE.txt i zbuduj grę w tym folderze. Użyj obu modeli GLB oraz osi z assets/track.json. Zacznij od grywalnego przejazdu, sprawdź go i dokończ wyścig. Pracuj bez subagentów.
+
+3. Test danych w tym katalogu uruchomisz poleceniem node check.mjs. Test nie wymaga instalowania paczek. Nie uruchamia gry.
+
+PODGLĄD
+W reference zobaczysz plan pętli, widoki z lotu ptaka i ujęcia z kamerą za samochodem. To rendery z Blendera. Oświetlenie gry trzeba ustawić w silniku. Samochód jest osobnym modelem. Nie trzeba importować pliku .blend do gry.
+
+DANE
+Długość 2863,30 m. Szerokość jezdni 12 m. Wysokość od 0 do 25 m względem startu.
+Bramki w kolejności jazdy są na 0 m, 716,47 m, 1432,92 m i 2146,85 m.
+Folder assets zawiera obie sceny GLB i 1123 próbki osi drogi. Zachowaj strukturę folderów.

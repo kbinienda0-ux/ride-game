@@ -1,0 +1,20 @@
+RIDE GAME – testy E2E (2026-12-18T12:01:37.867Z)
+PASS  Wczytanie obu GLB, toru i batchowania sceny
+PASS  Garaż: drzwi, maska, klapa, lakier, widoki, zamknięcie przy wyjściu
+PASS  Odliczanie 3-2-1 i sterowanie klawiaturą (gaz, skręt, kamera)
+PASS  Fizyka: przyspieszenie, hamowanie, wsteczny, ręczny z odzyskaniem trakcji
+PASS  Bariery: kontakt uwzględnia szerokość auta i wytraca prędkość
+PASS  Reset R: powrót na drogę bez zaliczania bramek
+PASS  Tunel: wysokość po jezdni, kamera pod stropem, oświetlenie lokalne
+PASS  Mosty/wiadukty: wysokość auta zgodna z jezdnią
+PASS  Jazda pod prąd: ostrzeżenie i brak zaliczania bramek przy cofaniu
+PASS  Skrót: pominięcie bramki nie zalicza kolejnych
+PASS  Pełny wyścig 3 okrążenia z rywalami → wyniki, rekord w localStorage
+PASS  Ponów z wyników, pauza Esc i wznowienie
+PASS  Jazda na czas (bez rywali) – pełne 3 okrążenia
+PASS  Sterowanie dotykowe: wiele palców jednocześnie
+PASS  Szyba AS2_Glass przezroczysta, minimapa, dźwięk po interakcji
+PASS  Brak błędów w konsoli
+PASS  Błąd zasobu: komunikat i skuteczne „Ponów ładowanie”
+
+17/17 zaliczonych
