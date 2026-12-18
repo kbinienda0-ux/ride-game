@@ -45,6 +45,7 @@ export class CarPhysics {
     this.slip = 0; this.wheelspin = 0; this.impact = 0; this.contact = 0;
     this.accLong = 0; this.accLat = 0; this.vf = 0; this.vl = 0;
     this.throttleOut = 0; this.braking = false; this.shiftEvent = 0;
+    this.nitro = 0.35; this.boost = false;
   }
   // Powrót na drogę w miejscu najbliższym autu (bez przesuwania postępu do przodu)
   resetToRoad() {
@@ -125,6 +126,10 @@ export class CarPhysics {
     const maxTraction = muF * Fz * 0.62;
     this.wheelspin = drive > maxTraction ? clamp((drive - maxTraction) / maxTraction, 0, 1) : 0;
     drive = clamp(drive, -maxTraction, maxTraction);
+    // nitro: dodatkowa siła napędu; ładuje się w poślizgu (drift) i powoli samo
+    this.boost = !!inp.nitro && this.nitro > 0 && throttle > 0.1 && !this.reverse && vf > 1;
+    if (this.boost) { drive += m * 4.2; this.nitro = Math.max(0, this.nitro - dt * 0.3); }
+    else this.nitro = Math.min(1, this.nitro + dt * (this.slip > 0.3 && speed > 8 ? 0.14 : 0.008));
     let Fx = drive;
     if (brakeF > 0) Fx -= Math.sign(vf || 1) * Math.min(brakeF, Math.abs(vf) / dt * m * 0.9);
     if (inp.handbrake && Math.abs(vf) > 0.3) Fx -= Math.sign(vf) * Math.min(m * 3.2, Math.abs(vf) / dt * m * 0.9);

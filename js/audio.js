@@ -35,6 +35,7 @@ export class GameAudio {
     this.squeal = mkNoise('bandpass', 1900, 9);
     this.wind = mkNoise('lowpass', 500, 0.7);
     this.intake = mkNoise('bandpass', 600, 1.5);
+    this.whoosh = mkNoise('bandpass', 900, 0.8);
     this.ready = true;
   }
   setMuted(m) {
@@ -57,6 +58,8 @@ export class GameAudio {
     this.intake.flt.frequency.setTargetAtTime(400 + st.rpm * 0.25, t, 0.05);
     this.squeal.g.gain.setTargetAtTime(st.active ? Math.min(0.25, st.slip * 0.22) : 0, t, 0.04);
     this.squeal.flt.frequency.setTargetAtTime(1600 + Math.min(st.speed, 40) * 12, t, 0.1);
+    this.whoosh.g.gain.setTargetAtTime(st.active && st.boost ? 0.16 : 0, t, 0.08);
+    this.whoosh.flt.frequency.setTargetAtTime(700 + st.speed * 15, t, 0.1);
     this.wind.g.gain.setTargetAtTime(st.active ? Math.min(0.12, st.speed * st.speed * 0.00003) : 0, t, 0.2);
   }
   // zmiana biegu: krótki spadek głośności (odcięcie zapłonu)

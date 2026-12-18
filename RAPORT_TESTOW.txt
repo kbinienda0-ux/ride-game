@@ -44,6 +44,12 @@ AKTUALIZACJA 2 (ostrość, wersje aut, nowy HUD) – ponownie 17/17 zaliczonych.
  - Nowy HUD (obrotomierz, różnice sektorów, pasek postępu wyścigu) sprawdzony na zrzutach
    na komputerze i na emulowanym iPhonie 13.
 
+AKTUALIZACJA 3 (nitro, duch, ślady opon, dym, iskry) – 19/19 zaliczonych (2 nowe testy).
+ - Nitro: przyspieszenie 78,2 → 110,9 km/h w teście, płomień z wydechu (13 cząstek), ładowanie
+   podczas poślizgu potwierdzone.
+ - Ślady opon (34), dym (35) i iskry przy barierze (26) pojawiają się w scenie.
+ - Duch: po okrążeniu w jeździe na czas zapisano 972 próbki, duch widoczny w kolejnej próbie.
+
 TESTY NIEWYKONANE (brak możliwości w tym środowisku)
  - Wydajność (FPS) na prawdziwej karcie graficznej i prawdziwych telefonach – testy działały na
    programowym renderze SwiftShader. Dynamiczne obniżanie rozdzielczości nie było mierzone na sprzęcie.

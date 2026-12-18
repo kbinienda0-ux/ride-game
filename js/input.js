@@ -2,7 +2,7 @@
 export class Input {
   constructor() {
     this.keys = new Set();
-    this.touch = {left: false, right: false, gas: false, brake: false, hand: false};
+    this.touch = {left: false, right: false, gas: false, brake: false, hand: false, nitro: false};
     this.handlers = {};
     this.steer = 0;
     addEventListener('keydown', e => {
@@ -17,7 +17,7 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); for (const k in this.touch) this.touch[k] = false; });
     this.bindTouch();
   }
-  isGameKey(c) { return /^(Arrow|Space)/.test(c); }
+  isGameKey(c) { return /^(Arrow|Space|Shift)/.test(c); }
   on(ev, fn) { (this.handlers[ev] ||= []).push(fn); }
   emit(ev) { (this.handlers[ev] || []).forEach(f => f()); }
   bindTouch() {
@@ -66,7 +66,8 @@ export class Input {
       throttle: k.has('KeyW') || k.has('ArrowUp') || t.gas ? 1 : 0,
       brake: k.has('KeyS') || k.has('ArrowDown') || t.brake ? 1 : 0,
       steer: this.steer,
-      handbrake: k.has('Space') || t.hand
+      handbrake: k.has('Space') || t.hand,
+      nitro: k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyN') || t.nitro
     };
   }
   reset() { this.steer = 0; }

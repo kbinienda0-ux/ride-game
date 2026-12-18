@@ -28,7 +28,7 @@ Telefon nie uruchomi serwera sam – gra działa z komputera, a telefon łączy 
    (ręcznie: node serve.mjs 8080 --lan).
 3. Wpisz ten adres w Chrome (Android) lub Safari (iPhone/iPad, iOS 16.4+). Obróć telefon poziomo.
 4. Gdy Windows zapyta o zaporę sieciową – zezwól na dostęp w sieci prywatnej.
-Sterowanie dotykowe: ◀ ▶ skręt, GAZ, HAM (hamulec/wsteczny), RĘCZ, CAM, R (powrót na drogę), II pauza.
+Sterowanie dotykowe: ◀ ▶ skręt, GAZ, HAM (hamulec/wsteczny), RĘCZ, N₂O (nitro), CAM, R (powrót na drogę), II pauza.
 Na telefonach gra sama obniża rozdzielczość i jakość cieni, gdy spada płynność.
 Pierwsze wczytanie przesyła ok. 24 MB modeli 3D przez Wi-Fi.
 
@@ -39,8 +39,9 @@ STEROWANIE
   A D / ← →    skręt                    Spacja   hamulec ręczny (poślizg tyłu)
   C            kamera: za autem / daleko / kokpit
   R            powrót na drogę          M        dźwięk wł./wył.
+  Shift / N    nitro (N₂O) – ładuje się podczas driftu, wskaźnik na dole obrotomierza
   Esc lub P    pauza
-  Telefon/tablet: przyciski ◀ ▶ (skręt), GAZ, HAM, RĘCZ, CAM, R i II (pauza) – działa kilka palców naraz.
+  Telefon/tablet: przyciski ◀ ▶ (skręt), GAZ, HAM, RĘCZ, N₂O, CAM, R i II (pauza) – działa kilka palców naraz.
 
 PRZEBIEG GRY
   Menu → wybór trybu (Wyścig z 3 rywalami albo Jazda na czas) → Garaż (wybór jednej z 4 wersji
@@ -51,6 +52,8 @@ PRZEBIEG GRY
   Pomiar czasu rusza przy pierwszym przekroczeniu linii startu. Okrążenie liczy się tylko po
   przejechaniu do przodu przez bramki CP_Sector_01, 02, 03 i CP_Start_Finish w tej kolejności.
   Najlepsze czasy zapisują się w przeglądarce (localStorage).
+  Jazda na czas: najlepsze okrążenie zapisuje się jako półprzezroczysty „duch”, z którym
+  ścigasz się w kolejnych próbach. Opony zostawiają ślady i dym, a otarcia o bariery – iskry.
 
 TESTY (opcjonalnie, dla twórców)
   npm install            (instaluje tylko Playwright 1.63.0 do testów)

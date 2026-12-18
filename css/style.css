@@ -107,8 +107,8 @@ kbd{display:inline-block;border:1px solid #4b6a7a;border-radius:4px;padding:0 5p
 .tbtn.small{width:52px;height:52px;font-size:12px}
 .tleft{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:14px}
 .tleft .tbtn{width:92px;height:92px;font-size:28px}
-.tright{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:10px;align-items:end;justify-items:center;grid-template-columns:auto auto auto;grid-template-areas:"cam reset ." "hand brake gas"}
-.tright [data-k=cam]{grid-area:cam}.tright [data-k=reset]{grid-area:reset}.tright [data-k=hand]{grid-area:hand}.tright [data-k=brake]{grid-area:brake}.tright [data-k=gas]{grid-area:gas}
+.tright{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:10px;align-items:end;justify-items:center;grid-template-columns:auto auto auto;grid-template-areas:"cam reset nitro" "hand brake gas"}
+.tright [data-k=nitro]{grid-area:nitro;background:rgba(30,90,200,.55)}.tright [data-k=cam]{grid-area:cam}.tright [data-k=reset]{grid-area:reset}.tright [data-k=hand]{grid-area:hand}.tright [data-k=brake]{grid-area:brake}.tright [data-k=gas]{grid-area:gas}
 body.touch #gauge{bottom:auto;right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 86px);left:max(8px,env(safe-area-inset-left));width:clamp(130px,17vw,190px)}
 body.touch .hTL{min-width:0}body.touch .drivers{display:none}body.touch .prog{display:none}
 .tbtn.gas{width:96px;height:110px;border-radius:18px;background:rgba(40,140,70,.55)}

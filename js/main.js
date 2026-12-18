@@ -8,6 +8,7 @@ import {preparePlayerCar, makeRival, animateWheels, setBrakeLights, setPaint, ap
 import {CarPhysics, SPEC} from './physics.js';
 import {buildProfile, Rival} from './ai.js';
 import {GameAudio} from './audio.js';
+import {SkidMarks, Particles} from './fx.js';
 import {Input} from './input.js';
 
 const $ = id => document.getElementById(id);
@@ -144,6 +145,27 @@ function build(data, carGltf, mapGltf) {
     return ai;
   });
   garage = createGarageScene(renderer, RoomEnvironment);
+  // efekty jazdy
+  G.fx = {
+    skid: new SkidMarks(scene),
+    smoke: new Particles(scene, {max: lowEnd ? 140 : 260, soft: true, drag: 1.3, grow: 2.6}),
+    sparks: new Particles(scene, {max: 160, soft: false, additive: true, gravity: 9.8, drag: 0.5, grow: -0.6}),
+    flame: new Particles(scene, {max: 90, soft: true, additive: true, drag: 4, grow: -0.5})
+  };
+  {
+    const ex = ['SM_Part_Exhaust_L', 'SM_Part_Exhaust_R'].map(n => player.model.getObjectByName(n)).filter(Boolean);
+    player.exhaust = ex.map(o => { const b = new THREE.Box3().setFromObject(o); return new THREE.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z); });
+  }
+  // duch najlepszego okrążenia (jazda na czas): półprzezroczysty klon ze wspólną geometrią
+  {
+    const gm = player.model.clone(true);
+    const mat = new THREE.MeshStandardMaterial({color: 0x7fe3ff, emissive: 0x0d3a4a, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.4});
+    gm.traverse(o => { if (/^(SO_Interior|SO_Engine|SM_EngineBay|SM_Card_Door_)/.test(o.name)) o.visible = false; if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } });
+    G.ghost = {group: new THREE.Group(), data: null};
+    G.ghost.group.rotation.order = 'YXZ';
+    G.ghost.group.add(gm); G.ghost.group.visible = false;
+    scene.add(G.ghost.group);
+  }
   G.carStats = CARS.map(c => computeSpecs(c.spec));
   showCarInfo();
   // minimapa
@@ -360,6 +382,24 @@ function updateGarage(dt) {
   gCamera.fov = orbit.view === 'interior' ? 70 : 45; gCamera.updateProjectionMatrix();
 }
 
+// ---------- duch (zapis najlepszego okrążenia w jeździe na czas)
+const GHOST_KEY = 'ridegame.riviera.ghost';
+function loadGhost() { try { return JSON.parse(localStorage.getItem(GHOST_KEY)); } catch { return null; } }
+function saveGhost(rec, lap) { try { localStorage.setItem(GHOST_KEY, JSON.stringify({lap, car: records.car, dt: 0.1, data: rec})); } catch {} }
+function updateGhost() {
+  const gh = G.ghost, R = G.race, me = R && R.me;
+  const d = gh.data;
+  if (!d || G.mode !== 'trial' || !me || !me.started || me.finished) { gh.group.visible = false; return; }
+  const t = (R.clock - me.lapStart) / d.dt - 1, n = d.data.length / 5;
+  if (t < 0 || t >= n - 1) { gh.group.visible = false; return; }
+  const i = Math.floor(t), f = t - i, a = d.data, k = i * 5, l = k + 5;
+  const lerp = (o) => a[k + o] + (a[l + o] - a[k + o]) * f;
+  let dy = a[l + 3] - a[k + 3]; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  gh.group.position.set(lerp(0), lerp(1), lerp(2));
+  gh.group.rotation.set(lerp(4), a[k + 3] + dy * f, 0, 'YXZ');
+  gh.group.visible = true;
+}
+
 // ---------- wyścig
 function hideRivals(hide) { G.rivals.forEach(r => r.car.group.visible = !hide); }
 const GRID = [[-10.5, 2.6], [-17, -2.6], [-23.5, 2.6]];
@@ -380,6 +420,10 @@ function startRace() {
   };
   G.playerAgent = {s: P.s, lat: 0, v: 0};
   G.state = 'countdown';
+  for (const f of Object.values(G.fx)) f.clear();
+  G.ghost.data = G.mode === 'trial' ? loadGhost() : null;
+  G.ghost.group.visible = false;
+  if (G.ghost.data) setTimeout(() => toast('Duch rekordu: ' + fmt(G.ghost.data.lap)), 3200);
   G.acc = 0;
   syncPlayer(0); snapCamera();
   $('countdown').classList.remove('hidden');
@@ -408,7 +452,7 @@ function updatePlayerProgress(prevS) {
   if (!crossedForward(prevS, P.s, G.gateS[g])) return;
   if (g === 0) {
     if (!me.started) { // pierwsze przekroczenie linii uruchamia pomiar
-      me.started = true; me.startTime = R.clock; me.lapStart = R.clock; me.lap = 1; me.lapDist = 0; me.nextGate = 1;
+      me.started = true; me.startTime = R.clock; me.lapStart = R.clock; me.lap = 1; me.lapDist = 0; me.nextGate = 1; me.rec = []; me.recT = 0;
       toast('Start pomiaru!');
       return;
     }
@@ -417,11 +461,12 @@ function updatePlayerProgress(prevS) {
     me.laps.push(lapT);
     const prevBest = records[G.mode + 'Lap'] ?? Infinity;
     me.bestLap = Math.min(me.bestLap, lapT);
+    if (G.mode === 'trial' && lapT < (G.ghost.data ? G.ghost.data.lap : Infinity)) { saveGhost(me.rec, lapT); G.ghost.data = loadGhost(); }
     if (lapT < prevBest) { records[G.mode + 'Lap'] = lapT; records[G.mode + 'Splits'] = [0, ...me.gateTimes.slice(1, 4)]; store.save(records); $('hBest').textContent = fmt(lapT); }
     showSplit('Okr. ' + me.lap, lapT, prevBest);
     if (me.lap >= LAPS) { finishPlayer(); return; }
     toast(`Okrążenie ${me.lap}: ${fmt(lapT)}${lapT < prevBest ? ' · REKORD!' : ''}`);
-    me.lap++; me.lapStart = R.clock; me.lapDist = 0; me.gateTimes = []; me.nextGate = 1;
+    me.lap++; me.lapStart = R.clock; me.lapDist = 0; me.gateTimes = []; me.nextGate = 1; me.rec = []; me.recT = 0;
   } else {
     me.gateTimes[g] = R.clock - me.lapStart;
     const ref = records[G.mode + 'Splits'];
@@ -519,6 +564,8 @@ function simStep(dt) {
   if (P.impact > 1.5) { audio.impact(P.impact); G.shake = Math.min(1, P.impact * 0.06); }
   if (P.shiftEvent) { audio.shift(); P.shiftEvent = 0; }
   updatePlayerProgress(prevS);
+  { const me = R.me; // zapis trasy okrążenia dla ducha (10 Hz)
+    if (me.started && !me.finished) { me.recT += dt; if (me.recT >= 0.1 - 1e-9) { me.recT -= 0.1; me.rec.push(+P.x.toFixed(2), +P.y.toFixed(3), +P.z.toFixed(2), +P.yaw.toFixed(4), +P.pitch.toFixed(4)); } } }
   const pa = G.playerAgent;
   pa.s = P.s; pa.lat = P.lateral; pa.v = P.vf; pa.speedNow = P.vf;
   const all = [...R.racers, pa];
@@ -684,7 +731,8 @@ function updateCamera(dt) {
   camera.position.copy(cam.pos);
   if (G.shake > 0) { camera.position.x += (Math.random() - 0.5) * G.shake * 0.3; camera.position.y += (Math.random() - 0.5) * G.shake * 0.2; G.shake = Math.max(0, G.shake - dt * 3); }
   camera.lookAt(cam.look);
-  const fov = 60 + clamp(P.speed / 70, 0, 1) * 12;
+  G.boostFov = (G.boostFov || 0) + ((P.boost ? 9 : 0) - (G.boostFov || 0)) * Math.min(1, dt * 4);
+  const fov = 60 + clamp(P.speed / 70, 0, 1) * 12 + G.boostFov;
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   cam.snap = false;
 }
@@ -708,6 +756,45 @@ function updateLights(dt) {
     l.position.set(p.x, p.y + 4.6, p.z);
     l.intensity = on ? 38 : 0;
   });
+}
+
+// ---------- efekty: ślady, dym, iskry, płomień nitro
+const fxV = new THREE.Vector3(), fxW = new THREE.Vector3(), REAR = [new THREE.Vector3(0.81, 0, -1.32), new THREE.Vector3(-0.81, 0, -1.32)];
+function updateFx(dt) {
+  const P = G.phys, car = G.player, F = G.fx, running = dt > 0 && G.state !== 'countdown';
+  if (running) {
+    car.group.updateMatrixWorld();
+    const sp = P.speed;
+    const slide = clamp(P.slip * 1.2 + P.wheelspin + (P.handGrip < 0.9 && sp > 4 ? 0.6 : 0), 0, 2);
+    const marking = sp > 3 && slide > 0.45;
+    REAR.forEach((w, i) => {
+      fxW.copy(w).applyMatrix4(car.group.matrixWorld);
+      F.skid.add(i, fxW, marking);
+      if (slide > 0.4 && Math.random() < slide * dt * 40) {
+        fxV.set((Math.random() - 0.5) * 1.5 + P.vx * 0.15, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 1.5 + P.vz * 0.15);
+        F.smoke.spawn(fxW.setY(fxW.y + 0.25), fxV, {size: 0.9 + Math.random() * 0.5, life: 1.4 + Math.random(), alpha: clamp(0.1 + slide * 0.1, 0, 0.3), color: [0.86, 0.86, 0.86]});
+      }
+    });
+    if (P.contact && sp > 4) { // iskry przy barierze
+      const side = Math.sign(P.lateral) || 1, lx = Math.cos(P.roadYaw), lz = -Math.sin(P.roadYaw);
+      for (let k = 0; k < Math.min(6, sp / 4); k++) {
+        const along = (Math.random() - 0.5) * 3.4;
+        fxW.set(P.x + lx * side * G.dims.hw + Math.sin(P.yaw) * along, P.y + 0.35 + Math.random() * 0.3, P.z + lz * side * G.dims.hw + Math.cos(P.yaw) * along);
+        fxV.set(-P.vx * 0.25 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3, -P.vz * 0.25 + (Math.random() - 0.5) * 4);
+        F.sparks.spawn(fxW, fxV, {size: 0.07 + Math.random() * 0.06, life: 0.3 + Math.random() * 0.35, alpha: 1, color: [1, 0.65 + Math.random() * 0.25, 0.25]});
+      }
+    }
+    if (P.boost && car.exhaust) for (const e of car.exhaust) { // płomień nitro z wydechu
+      fxW.copy(e).applyMatrix4(car.group.matrixWorld);
+      const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+      for (let k = 0; k < 2; k++) {
+        fxV.set(-fx * (5 + Math.random() * 3) + P.vx, (Math.random() - 0.3) * 0.6, -fz * (5 + Math.random() * 3) + P.vz);
+        F.flame.spawn(fxW, fxV, {size: 0.28 + Math.random() * 0.12, life: 0.1 + Math.random() * 0.06, alpha: 0.9, color: k ? [0.35, 0.55, 1] : [1, 0.55, 0.2]});
+      }
+    }
+  }
+  const h = renderer.domElement.height;
+  for (const f of [F.smoke, F.sparks, F.flame]) f.update(dt, camera, h);
 }
 
 // ---------- HUD
@@ -769,15 +856,25 @@ function drawGauge() {
   // bieg, prędkość
   const gear = P.gear < 0 ? 'R' : Math.abs(P.vf) < 0.3 && P.throttleOut < 0.05 ? 'N' : String(P.gear);
   g.fillStyle = shift ? '#ff6a5a' : '#35d0f0'; g.font = `800 ${W * 0.2}px Segoe UI,Roboto,Arial`;
-  g.fillText(gear, c, c - W * 0.04);
+  g.fillText(gear, c, c - W * 0.07);
   g.fillStyle = '#fff'; g.font = `800 ${W * 0.13}px Segoe UI,Roboto,Arial`;
-  g.fillText(Math.round(Math.abs(P.vf) * 3.6), c, c + W * 0.2);
+  g.fillText(Math.round(Math.abs(P.vf) * 3.6), c, c + W * 0.12);
   g.fillStyle = '#8fb0c0'; g.font = `600 ${W * 0.045}px Segoe UI,Roboto,Arial`;
-  g.fillText('km/h', c, c + W * 0.3);
+  g.fillText('km/h', c, c + W * 0.2);
+  // nitro: łuk w dolnej przerwie obrotomierza
+  const n0 = Math.PI * 0.69, n1 = Math.PI * 0.31, nv = clamp(P.nitro ?? 0, 0, 1);
+  g.lineCap = 'round'; g.lineWidth = W * 0.03; g.strokeStyle = 'rgba(255,255,255,.1)';
+  g.beginPath(); g.arc(c, c, R, n1, n0); g.stroke();
+  if (nv > 0.01) {
+    g.strokeStyle = P.boost ? '#9fd8ff' : '#2f7dff'; g.shadowColor = '#2f7dff'; g.shadowBlur = P.boost ? W * 0.05 : W * 0.02;
+    g.beginPath(); g.arc(c, c, R, n0 - (n0 - n1) * nv, n0); g.stroke(); g.shadowBlur = 0;
+  }
+  g.fillStyle = nv >= 0.99 ? '#9fd8ff' : '#6f9bd8'; g.font = `800 ${W * 0.04}px Segoe UI,Roboto,Arial`;
+  g.fillText('N₂O ' + Math.round(nv * 100) + '%', c, c + W * 0.45);
   // kontrolki: poślizg i hamulec ręczny / ABS
-  const lamp = (txt, on, col, x) => { g.fillStyle = on ? col : 'rgba(255,255,255,.12)'; g.font = `800 ${W * 0.04}px Segoe UI,Roboto,Arial`; g.fillText(txt, x, c + W * 0.385); };
-  lamp('POŚLIZG', P.slip > 0.35, '#ffb648', c - W * 0.15);
-  lamp('HAMULEC', P.braking || P.handGrip < 0.99, '#ff5a4a', c + W * 0.15);
+  const lamp = (txt, on, col, x) => { g.fillStyle = on ? col : 'rgba(255,255,255,.12)'; g.font = `800 ${W * 0.04}px Segoe UI,Roboto,Arial`; g.fillText(txt, x, c + W * 0.3); };
+  lamp('POŚLIZG', P.slip > 0.35, '#ffb648', c - W * 0.14);
+  lamp('HAMULEC', P.braking || P.handGrip < 0.99, '#ff5a4a', c + W * 0.14);
 }
 function updateHUD(dt) {
   drawMinimap();
@@ -840,11 +937,13 @@ function frame(now) {
   }
   syncPlayer(dt);
   syncRivals(dt);
+  if (G.race) updateGhost();
   if (st !== 'paused' && st !== 'results') updateCamera(dt);
+  if (st !== 'paused') updateFx(st === 'results' ? 0 : dt);
   updateLights(dt);
   if (G.race) updateHUD(dt);
   const P = G.phys, running = st === 'race' || st === 'countdown' || st === 'finished';
-  audio.update({rpm: P.rpm, throttle: P.throttleOut, speed: P.speed, slip: running ? clamp(P.slip + P.wheelspin * 0.8 + (P.contact && P.speed > 5 ? 0.4 : 0), 0, 1.5) : 0, active: running});
+  audio.update({boost: P.boost && running, rpm: P.rpm, throttle: P.throttleOut, speed: P.speed, slip: running ? clamp(P.slip + P.wheelspin * 0.8 + (P.contact && P.speed > 5 ? 0.4 : 0), 0, 1.5) : 0, active: running});
   renderer.render(scene, camera);
 }
 // dynamiczna rozdzielczość na słabszych urządzeniach
@@ -871,10 +970,10 @@ G.simulate = (sec, inputFn) => {
   G.override = null;
   syncPlayer(0); syncRivals(0);
 };
-G.startRace = m => { G.mode = m || 'race'; startRace(); };
+G.startRace = m => { G.mode = m || 'race'; if (G.player.group.parent !== scene) leaveGarage(); startRace(); };
 G.openGarage = openGarage; G.leaveGarage = leaveGarage; G.toggleOpen = toggleOpen; G.setView = setView; G.doReset = doReset;
 G.teleport = (s, lat = 0) => { G.phys.reset(s, lat); syncPlayer(0); snapCamera(); };
-G.showMenu = showMenu; G.audio = audio; G.input = input; G.syncPlayer = syncPlayer; G.camera = camera; G.renderer = renderer; G.scene = scene; G.inRange = inRange;
+G.showMenu = showMenu; G.updateFx = updateFx; G.syncRivals = syncRivals; G.audio = audio; G.input = input; G.syncPlayer = syncPlayer; G.camera = camera; G.renderer = renderer; G.scene = scene; G.inRange = inRange;
 
 requestAnimationFrame(frame);
 loadAll();

@@ -294,6 +294,45 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     return {...r, menu: rec};
   });
 
+  await test('Duch najlepszego okrążenia w jeździe na czas', async () => {
+    const r = await ev(() => {
+      const g = JSON.parse(localStorage.getItem('ridegame.riviera.ghost') || 'null');
+      RIDE.startRace('trial'); RIDE.simulate(3.2); RIDE.simulate(4, AUTO(1.3));
+      return {saved: !!g, lap: g && g.lap, samples: g && g.data.length / 5, loaded: !!RIDE.ghost.data, trialLap: JSON.parse(localStorage.getItem('ridegame.riviera.v1')).trialLap};
+    });
+    await page.waitForTimeout(800);
+    const vis = await ev(() => [RIDE.ghost.group.visible, RIDE.ghost.group.position.distanceTo(RIDE.player.group.position)]);
+    await shot('12_duch');
+    assert(r.saved && r.loaded && Math.abs(r.lap - r.trialLap) < 1e-6 && r.samples > 800, 'duch nie zapisany');
+    assert(vis[0] && vis[1] < 60, 'duch nie jest widoczny przy aucie');
+    return {...r, visible: vis[0], dist: +vis[1].toFixed(1)};
+  });
+
+  await test('Nitro, ślady opon, dym i iskry', async () => {
+    const r = await ev(() => {
+      const P = () => RIDE.phys, alive = p => Array.from(p.life).filter(v => v > 0).length;
+      const run = (sec, fn) => { for (let t = 0; t < sec; t += 1 / 30) { RIDE.simulate(1 / 30, fn); RIDE.syncPlayer(1 / 30); RIDE.updateFx(1 / 30); } };
+      RIDE.startRace('race'); RIDE.simulate(3.2);
+      RIDE.teleport(10, 0); RIDE.phys.nitro = 0; RIDE.simulate(3, () => ({throttle: 1, brake: 0, steer: 0, handbrake: false}));
+      const vNo = P().vf;
+      RIDE.teleport(10, 0); RIDE.phys.nitro = 1; RIDE.simulate(3, () => ({throttle: 1, brake: 0, steer: 0, handbrake: false, nitro: true}));
+      const vN = P().vf, left = P().nitro;
+      RIDE.teleport(10, 0); RIDE.phys.nitro = 1; run(0.3, () => ({throttle: 1, brake: 0, steer: 0, handbrake: false, nitro: true}));
+      const flame = alive(RIDE.fx.flame);
+      RIDE.teleport(2700, 0); RIDE.simulate(4, () => ({...AUTO(1.25)(), throttle: 1}));
+      const n0 = P().nitro;
+      run(0.6, () => ({throttle: 0.5, brake: 0, steer: 1, handbrake: true}));
+      const skid = RIDE.fx.skid.mesh.count, smoke = alive(RIDE.fx.smoke), charged = P().nitro - n0;
+      RIDE.teleport(60, 0); RIDE.phys.yaw += 0.5; let sparks = 0;
+      for (let i = 0; i < 120; i++) { run(1 / 30, () => ({throttle: 1, brake: 0, steer: 0, handbrake: false})); sparks = Math.max(sparks, alive(RIDE.fx.sparks)); }
+      return {vNo: +(vNo * 3.6).toFixed(1), vNitro: +(vN * 3.6).toFixed(1), left: +left.toFixed(2), flame, skid, smoke, charged: +charged.toFixed(3), sparks};
+    });
+    assert(r.vNitro > r.vNo + 5 && r.left < 1, 'nitro nie przyspiesza');
+    assert(r.flame > 0 && r.skid > 5 && r.smoke > 5 && r.sparks > 5, 'efekty');
+    assert(r.charged > 0, 'nitro nie ładuje się w poślizgu');
+    return r;
+  });
+
   await test('Sterowanie dotykowe: wiele palców jednocześnie', async () => {
     const r = await ev(() => {
       document.body.classList.add('touch');
