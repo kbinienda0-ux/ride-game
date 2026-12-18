@@ -1,0 +1,11 @@
+{
+  "name": "RIDE GAME – Coastal City Riviera",
+  "short_name": "RIDE GAME",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b141b",
+  "theme_color": "#0d1720",
+  "lang": "pl"
+}

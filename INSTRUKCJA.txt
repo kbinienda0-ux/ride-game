@@ -29,6 +29,10 @@ Telefon nie uruchomi serwera sam – gra działa z komputera, a telefon łączy 
 3. Wpisz ten adres w Chrome (Android) lub Safari (iPhone/iPad, iOS 16.4+). Obróć telefon poziomo.
 4. Gdy Windows zapyta o zaporę sieciową – zezwól na dostęp w sieci prywatnej.
 Sterowanie dotykowe: ◀ ▶ skręt, GAZ, HAM (hamulec/wsteczny), RĘCZ, N₂O (nitro), CAM, R (powrót na drogę), II pauza.
+Na Androidzie gra po wybraniu trybu przechodzi na pełny ekran i blokuje orientację poziomą.
+Na iPhonie: Safari → Udostępnij → „Do ekranu początkowego” – gra uruchomi się z ikony bez pasków
+przeglądarki. Przy trzymaniu telefonu pionowo pojawia się prośba o obrót (można grać pionowo –
+układ przycisków i HUD dopasowuje się do wąskiego ekranu).
 Na telefonach gra sama obniża rozdzielczość i jakość cieni, gdy spada płynność.
 Pierwsze wczytanie przesyła ok. 24 MB modeli 3D przez Wi-Fi.
 

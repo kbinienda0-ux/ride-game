@@ -276,7 +276,24 @@ function showScreen(id) {
   const inRace = ['countdown', 'race', 'paused', 'finished'].includes(G.state);
   $('hud').classList.toggle('hidden', !inRace);
   $('touch').classList.toggle('hidden', !(inRace && G.state !== 'paused' && input.isTouch));
+  document.body.classList.toggle('inrace', inRace);
 }
+// ---------- telefon: pełny ekran, orientacja pozioma
+const portraitMQ = matchMedia('(orientation: portrait)');
+function goFullscreen() {
+  if (!input.isTouch) return;
+  const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    const p = rq.call(el, {navigationUI: 'hide'});
+    if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+  } catch (e) { /* iPhone: brak Fullscreen API – zostaje „Dodaj do ekranu początkowego” */ }
+}
+$('btnPortraitOk').onclick = () => document.body.classList.add('portraitOk');
+portraitMQ.addEventListener?.('change', () => {
+  if (portraitMQ.matches && input.isTouch && !document.body.classList.contains('portraitOk') &&
+      (G.state === 'race' || G.state === 'countdown')) pauseGame();
+});
 function recordsHTML() {
   const r = records;
   const row = (lab, k) => `${lab}: najlepsze okrążenie <b>${fmt(r[k + 'Lap'] ?? Infinity)}</b> · całość <b>${fmt(r[k + 'Total'] ?? Infinity)}</b>`;
@@ -289,7 +306,7 @@ function showMenu() {
   $('records').innerHTML = recordsHTML();
   showScreen('menu');
 }
-document.querySelectorAll('#menu [data-mode]').forEach(b => b.onclick = () => { audio.unlock(); G.mode = b.dataset.mode; openGarage(); });
+document.querySelectorAll('#menu [data-mode]').forEach(b => b.onclick = () => { audio.unlock(); goFullscreen(); G.mode = b.dataset.mode; openGarage(); });
 
 // ---------- garaż
 const orbit = {theta: 0.7, phi: 1.2, dist: 7, target: new THREE.Vector3(0, 0.65, 0), view: 'body', idle: 0, min: 3.5, max: 11};
@@ -343,7 +360,7 @@ function toggleOpen(key, force) {
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.view));
 document.querySelectorAll('#opens button').forEach(b => b.onclick = () => toggleOpen(b.dataset.open));
 $('btnGarageBack').onclick = () => { leaveGarage(); showMenu(); };
-$('btnStart').onclick = () => { audio.unlock(); leaveGarage(); startRace(); };
+$('btnStart').onclick = () => { audio.unlock(); goFullscreen(); leaveGarage(); startRace(); };
 // obrót/zoom myszą i dotykiem
 {
   const pts = new Map(); let pinch = 0;
@@ -372,7 +389,8 @@ function updateGarage(dt) {
   orbit.idle += dt;
   if (orbit.view === 'body' && orbit.idle > 4) orbit.theta += dt * 0.15;
   updateOpenings(G.player, dt);
-  const {theta, phi, dist, target} = orbit;
+  const {theta, phi, target} = orbit;
+  const dist = orbit.dist * clamp(0.85 / gCamera.aspect, 1, 2); // pionowy ekran: odsuń kamerę, by auto się mieściło
   gCamera.position.set(target.x + dist * Math.sin(phi) * Math.sin(theta), target.y + dist * Math.cos(phi), target.z + dist * Math.sin(phi) * Math.cos(theta));
   gCamera.lookAt(target);
   if (orbit.view === 'interior') { // spojrzenie z fotela kierowcy

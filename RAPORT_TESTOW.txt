@@ -50,6 +50,14 @@ AKTUALIZACJA 3 (nitro, duch, ślady opon, dym, iskry) – 19/19 zaliczonych (2 n
  - Ślady opon (34), dym (35) i iskry przy barierze (26) pojawiają się w scenie.
  - Duch: po okrążeniu w jeździe na czas zapisano 972 próbki, duch widoczny w kolejnej próbie.
 
+AKTUALIZACJA 4 (układ na telefonie) – 19/19 zaliczonych.
+ - Zrzuty z emulacji (Playwright, dotyk): iPhone SE poziomo 667×375, iPhone 14 poziomo 844×390,
+   Pixel poziomo 915×412, iPhone 14 pionowo 390×844 – menu, garaż, wyścig (zrzuty 13–17).
+ - Poprawiono: nakładanie HUD i przycisków w pionie, panele garażu zasłaniające auto, większy
+   obrotomierz w poziomie, ekran „Obróć telefon”, pełny ekran + blokada orientacji (Android),
+   tryb aplikacji z ekranu początkowego (iPhone, manifest).
+ - Pełny ekran i blokada orientacji NIE były testowane na prawdziwym urządzeniu.
+
 TESTY NIEWYKONANE (brak możliwości w tym środowisku)
  - Wydajność (FPS) na prawdziwej karcie graficznej i prawdziwych telefonach – testy działały na
    programowym renderze SwiftShader. Dynamiczne obniżanie rozdzielczości nie było mierzone na sprzęcie.

@@ -126,7 +126,65 @@ body.touch .tpause{display:block}
   #garage{padding-bottom:80px}
   .brand.big{font-size:clamp(30px,7vh,56px)}.sub{margin:2px 0 10px}.menuBox{padding:14px 20px}.records{margin:8px 0 2px}.help{display:none}
   .btn{padding:9px 14px}.tbtn{width:64px;height:64px;font-size:15px}.tleft .tbtn{width:80px;height:80px}.tbtn.gas{width:84px;height:96px}.tbtn.small{width:46px;height:46px}
-  body.touch #gauge{top:calc(max(8px,env(safe-area-inset-top)) + 66px);width:128px}
+  body.touch #gauge{top:calc(max(8px,env(safe-area-inset-top)) + 66px);width:clamp(128px,38vh,160px)}
   .hTC{padding:4px 12px;min-width:0}.tRow{font-size:9px}.tRow b{font-size:11px}.hTR{width:118px}
 }
 .tbtn.tpause{width:44px;height:44px;font-size:14px}
+/* ===== telefon: obrót ekranu ===== */
+#rotate{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:rgba(6,14,22,.93);backdrop-filter:blur(6px)}
+.rotIcon{font-size:64px;animation:rot 2.2s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.rotTitle{font-size:24px;font-weight:800;letter-spacing:.04em}
+.rotSub{font-size:14px;color:var(--mut)}
+@media (orientation:portrait){
+  body.touch:not(.portraitOk) #rotate{display:flex}
+}
+/* ===== telefon: niski ekran poziomy (garaż) ===== */
+@media (max-height:500px){
+  #garage{padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 64px max(10px,env(safe-area-inset-left))}
+  .gPanel{width:min(250px,36vw);padding:8px 10px;max-height:calc(100vh - 80px)}
+  .gPanel h2{font-size:15px;margin:0}
+  .gLabel{margin:4px 0 4px;font-size:10px}
+  .carSel{grid-template-columns:28px 1fr 28px}.carSel button{height:28px;font-size:13px}
+  .bars{gap:2px;margin:6px 0 2px}.bars div{grid-template-columns:90px 1fr;font-size:10px}
+  .swatches{gap:5px}.swatches button{width:24px;height:24px;flex:none}
+  .swName{font-size:10px;margin-top:3px}
+  .seg button{font-size:12px;padding:5px 4px}
+  .hint{display:none}
+  .gBottom{gap:10px}.gBottom .btn{padding:8px 14px}.gBottom .btn.primary{font-size:17px;padding:10px 34px}
+  .modeTag{font-size:11px;padding:6px 8px}
+}
+/* ===== telefon pionowo (gdy gracz wybrał „Graj pionowo”) ===== */
+@media (orientation:portrait) and (max-width:600px){
+  /* garaż: wybór auta u góry, widoki na dole, auto w środku */
+  #garage{flex-direction:column;justify-content:flex-start;padding:max(8px,env(safe-area-inset-top)) 8px 70px}
+  .gPanel{width:100%;max-height:none;padding:8px 10px}
+  .gPanel.gRight{position:fixed;left:8px;right:8px;width:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 58px)}
+  .gRight .gLabel{display:none}
+  .gRight .seg{flex-wrap:nowrap}.gRight #opens{margin-top:6px}
+  .gRight .seg button{font-size:12px;padding:6px 2px}
+  .carDesc,.specs,.hint{display:none}
+  .swatches{gap:6px}.swatches button{width:26px;height:26px;flex:none}
+  .modeTag{display:none}
+  .gBottom .btn.primary{padding:12px 40px}
+  /* menu */
+  .menuBox{padding:16px 14px}.help{display:none}.records{font-size:11.5px}
+  .brand.big{font-size:42px;letter-spacing:.08em}.sub{font-size:10px;letter-spacing:.12em}
+  /* HUD */
+  .hTL{left:8px;top:max(8px,env(safe-area-inset-top));padding:5px 8px}
+  .hTop{gap:10px;padding:0}.big b{font-size:26px}.of{font-size:13px}.lab{font-size:8px;letter-spacing:.12em}
+  .hTC{top:max(8px,env(safe-area-inset-top));padding:4px 8px;min-width:0;left:auto;right:calc(8px + 96px + 8px);transform:none;text-align:right}
+  .timer{font-size:22px}
+  .tRow{flex-direction:column;gap:0;align-items:flex-end;font-size:9px}.tRow span{display:none}.tRow b{margin:0;font-size:11px}
+  .split{font-size:11px}
+  .hTR{width:96px;right:8px;top:max(8px,env(safe-area-inset-top))}
+  body.touch #gauge{top:calc(max(8px,env(safe-area-inset-top)) + 60px);left:8px;width:112px}
+  .tbtn.tpause{right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 106px)}
+  #toast{top:30%;font-size:16px;padding:6px 30px}
+  /* przyciski: skręt po lewej, pedały po prawej w dwóch kolumnach */
+  .tleft{left:10px;bottom:max(14px,env(safe-area-inset-bottom));gap:8px}
+  .tleft .tbtn{width:70px;height:70px;font-size:24px}
+  .tright{right:10px;bottom:max(14px,env(safe-area-inset-bottom));gap:8px;grid-template-columns:auto auto;grid-template-areas:"cam reset" "nitro hand" "brake gas"}
+  .tbtn{width:62px;height:62px;font-size:14px}.tbtn.small{width:46px;height:46px;font-size:11px}
+  .tbtn.gas{width:70px;height:86px}
+}
