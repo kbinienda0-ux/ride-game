@@ -1,4 +1,4 @@
-RIDE GAME – testy E2E (2026-12-18T12:01:37.867Z)
+RIDE GAME – testy E2E (2026-12-18T12:35:31.369Z)
 PASS  Wczytanie obu GLB, toru i batchowania sceny
 PASS  Garaż: drzwi, maska, klapa, lakier, widoki, zamknięcie przy wyjściu
 PASS  Odliczanie 3-2-1 i sterowanie klawiaturą (gaz, skręt, kamera)

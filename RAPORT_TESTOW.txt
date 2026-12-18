@@ -35,6 +35,15 @@ Wynik: 17/17 zaliczonych, node check.mjs – OK.
 Dodatkowo ręcznie sprawdzono zrzuty: menu, garaż, start, mosty, tunel, kokpit, marina z wodą,
 układ HUD i przycisków na emulowanym iPhonie 13 (poziomo).
 
+AKTUALIZACJA 2 (ostrość, wersje aut, nowy HUD) – ponownie 17/17 zaliczonych.
+ - Wygładzanie krawędzi (MSAA) zawsze włączone, rozdzielczość nigdy poniżej 1 piksela ekranu na piksel
+   CSS (wcześniej na telefonach mogła spaść do 0,6), cienie 2048 px na mniejszym obszarze, filtrowanie
+   anizotropowe wszystkich tekstur mapy. Przy niskim FPS gra najpierw obniża jakość cieni.
+ - 4 wersje auta: każda przejechała pełne okrążenie testowym autopilotem (Node, fizyka gry):
+   Sport R 100,6 s, GT Street 104,2 s, Drift Spec 102,5 s, Time Attack 96,6 s.
+ - Nowy HUD (obrotomierz, różnice sektorów, pasek postępu wyścigu) sprawdzony na zrzutach
+   na komputerze i na emulowanym iPhonie 13.
+
 TESTY NIEWYKONANE (brak możliwości w tym środowisku)
  - Wydajność (FPS) na prawdziwej karcie graficznej i prawdziwych telefonach – testy działały na
    programowym renderze SwiftShader. Dynamiczne obniżanie rozdzielczości nie było mierzone na sprzęcie.

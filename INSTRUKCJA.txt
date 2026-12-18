@@ -43,7 +43,9 @@ STEROWANIE
   Telefon/tablet: przyciski ◀ ▶ (skręt), GAZ, HAM, RĘCZ, CAM, R i II (pauza) – działa kilka palców naraz.
 
 PRZEBIEG GRY
-  Menu → wybór trybu (Wyścig z 3 rywalami albo Jazda na czas) → Garaż (obrót i zoom, lakier,
+  Menu → wybór trybu (Wyścig z 3 rywalami albo Jazda na czas) → Garaż (wybór jednej z 4 wersji
+  auta strzałkami ◀ ▶: Sport R, GT Street, Drift Spec, Time Attack – każda z innym pakietem aero,
+  felgami, zaciskami i strojeniem fizyki; obrót i zoom, lakier,
   widok wnętrza i silnika, otwieranie drzwi, maski i klapy) → START → odliczanie 3-2-1 →
   3 okrążenia → wyniki (Ponów / Garaż / Menu).
   Pomiar czasu rusza przy pierwszym przekroczeniu linii startu. Okrążenie liczy się tylko po

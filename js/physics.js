@@ -19,15 +19,16 @@ export const SPEC = {
   idle: 850, redline: 7200, limiter: 7400, tireR: 0.335,
   mu: 1.32, downforce: 1.05, cdA: 0.70, rolling: 13,
   brake: 12.5, // m/s^2 przy pełnym hamowaniu
-  maxReverse: 8
+  maxReverse: 8, power: 1, rearGrip: 1, handMin: 0.5
 };
 
 export class CarPhysics {
-  constructor(track, barrier, halfWidth, halfLength) {
+  constructor(track, barrier, halfWidth, halfLength, spec = {}) {
+    this.S = {...SPEC, ...spec};
     this.track = track;
     this.barrier = barrier;
     this.hw = halfWidth; this.hl = halfLength;
-    const s = SPEC;
+    const s = this.S;
     this.a = s.wheelbase * (1 - s.cgFront); // środek masy -> oś przednia
     this.b = s.wheelbase * s.cgFront;       // środek masy -> oś tylna
     this.Iz = s.mass * 1.45;
@@ -38,7 +39,7 @@ export class CarPhysics {
     this.x = p.x; this.z = p.z; this.y = p.y;
     this.yaw = p.yaw; this.pitch = p.pitch; this.roadPitch = p.pitch;
     this.vx = 0; this.vz = 0; this.r = 0;
-    this.steer = 0; this.gear = 1; this.rpm = SPEC.idle; this.shift = 0;
+    this.steer = 0; this.gear = 1; this.rpm = this.S.idle; this.shift = 0;
     this.reverse = false; this.handGrip = 1;
     this.s = this.track.wrap(sDist); this.lateral = lateral; this.roadYaw = p.yaw;
     this.slip = 0; this.wheelspin = 0; this.impact = 0; this.contact = 0;
@@ -54,7 +55,7 @@ export class CarPhysics {
   get speed() { return Math.hypot(this.vx, this.vz); }
 
   step(dt, inp) {
-    const S = SPEC, m = S.mass;
+    const S = this.S, m = S.mass;
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);  // przód
     const lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw); // lewo
     let vf = this.vx * fx + this.vz * fz;
@@ -82,7 +83,7 @@ export class CarPhysics {
       const ratio = S.reverse * S.final;
       this.rpm = Math.max(S.idle + brake * 2500 * Math.max(0, 1 - Math.abs(vf) / 4), wheelRev * ratio);
       if (vf > 0.5) brakeF = S.brake * m * brake; // jeszcze toczy się do przodu
-      else if (-vf < S.maxReverse) drive = -torqueAt(this.rpm) * ratio * S.eff / S.tireR * brake * 0.8;
+      else if (-vf < S.maxReverse) drive = -torqueAt(this.rpm) * S.power * ratio * S.eff / S.tireR * brake * 0.8;
       if (throttle > 0.05) brakeF = S.brake * m * throttle;
       this.throttleOut = brake;
     } else {
@@ -105,7 +106,7 @@ export class CarPhysics {
       const target = Math.min(rpm, S.limiter);
       this.rpm += (target - this.rpm) * Math.min(1, dt * 18);
       const cut = this.shift > 0.06 || this.rpm >= S.limiter - 20 ? 0.15 : 1;
-      if (vf > -0.5) drive = torqueAt(this.rpm) * ratio * S.eff / S.tireR * throttle * cut;
+      if (vf > -0.5) drive = torqueAt(this.rpm) * S.power * ratio * S.eff / S.tireR * throttle * cut;
       else if (throttle > 0.05) brakeF = S.brake * m * throttle; // jedzie do tyłu, gaz = hamowanie
       if (brake > 0.05 && vf > 0.5) brakeF = S.brake * m * brake;
       this.throttleOut = throttle * cut;
@@ -117,9 +118,9 @@ export class CarPhysics {
     const Fz = m * G + down;
     const Fzf = Fz * S.cgFront - this.accLong * m * 0.55 / S.wheelbase * 0.5;
     const Fzr = Fz - Fzf;
-    const muF = S.mu, muR = S.mu;
+    const muF = S.mu, muR = S.mu * S.rearGrip;
     // ręczny: tył traci przyczepność; po puszczeniu stopniowo ją odzyskuje
-    if (inp.handbrake) this.handGrip = Math.max(0.5, this.handGrip - dt * 3);
+    if (inp.handbrake) this.handGrip = Math.max(S.handMin, this.handGrip - dt * 3);
     else this.handGrip = Math.min(1, this.handGrip + dt * 1.25);
     const maxTraction = muF * Fz * 0.62;
     this.wheelspin = drive > maxTraction ? clamp((drive - maxTraction) / maxTraction, 0, 1) : 0;

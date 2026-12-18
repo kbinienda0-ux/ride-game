@@ -2,8 +2,20 @@
 import * as THREE from 'three';
 
 export const TIRE_R = 0.335;
+// Wersje auta zbudowane z części modelu Astra Sport R (pakiety aero, felgi, zaciski) + własne strojenie fizyki
+const AERO = ['SM_Part_Spoiler_GT', 'SM_Part_Splitter', 'SM_Part_Diffuser', 'SM_Part_Skirt_L', 'SM_Part_Skirt_R'];
+export const CARS = [
+  {id: 'sportr', name: 'Astra Sport R', tag: 'Zbalansowana', desc: 'Pełny pakiet torowy: skrzydło GT, splitter, dyfuzor i progi.',
+    paint: null, rim: null, caliper: null, hide: [], spec: {}},
+  {id: 'street', name: 'Astra GT Street', tag: 'Szybka na prostych', desc: 'Bez pakietu aero: mniejszy opór i masa, ale słabszy docisk w zakrętach.',
+    paint: 0xb9bec4, rim: 0x1a1a1c, caliper: 0xd4a010, hide: AERO, spec: {mass: 1285, cdA: 0.58, downforce: 0.35, mu: 1.27, power: 0.97}},
+  {id: 'drift', name: 'Astra Drift Spec', tag: 'Poślizgi', desc: 'Więcej mocy, luźniejszy tył i mocniejszy ręczny. Bez splittera.',
+    paint: 0xd9480f, rim: 0xf2f2f2, caliper: 0x1e88e5, hide: ['SM_Part_Splitter', 'SM_Part_Skirt_L', 'SM_Part_Skirt_R'], spec: {power: 1.14, rearGrip: 0.9, handMin: 0.4, mu: 1.28}},
+  {id: 'attack', name: 'Astra Time Attack', tag: 'Przyczepność', desc: 'Największy docisk i przyczepność, kosztem prędkości maksymalnej.',
+    paint: 0x15171a, rim: 0xc9a227, caliper: 0xe53935, hide: [], spec: {mass: 1300, downforce: 1.85, cdA: 0.86, mu: 1.37, power: 1.04}}
+];
 export const PAINTS = [
-  {name: 'Riviera Blue (fabryczny)', color: null},
+  {name: 'Fabryczny lakier wersji', color: null},
   {name: 'Rosso Corsa', color: 0x9b0b0b},
   {name: 'Biel perłowa', color: 0xd8d8d2},
   {name: 'Grafit', color: 0x1b1d20},
@@ -59,6 +71,16 @@ export function preparePlayerCar(gltf) {
   model.traverse(o => { if (o.isMesh && o.material === glass) o.castShadow = false; });
   if (mats.AS2_Blue) { mats.AS2_Blue.envMapIntensity = 1.25; mats.AS2_Blue.userData.base = mats.AS2_Blue.color.clone(); }
   if (mats.AS2_Tail) mats.AS2_Tail.userData.base = mats.AS2_Tail.emissiveIntensity;
+  // osobne materiały felg i zacisków (kolory zależne od wersji auta)
+  const rim = mats.AS2_Alloy.clone(), cal = mats.AS2_Red.clone();
+  rim.userData.base = rim.color.clone(); cal.userData.base = cal.color.clone();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.name + ' ' + (o.parent ? o.parent.name : '');
+    if (/SM_Car_Wheel_/.test(n) && o.material === mats.AS2_Alloy) o.material = rim;
+    if (/SM_Part_Caliper_/.test(n) && o.material === mats.AS2_Red) o.material = cal;
+  });
+  mats.Rim = rim; mats.Caliper = cal;
   const car = wrapCar(model, 'PlayerCar');
   car.mats = mats;
   // wymiary do kolizji (bez lusterek)
@@ -128,19 +150,27 @@ export function closeAll(car) {
   car.mixer.update(0);
 }
 
-export function setPaint(car, idx) {
-  const m = car.mats.AS2_Blue;
-  if (!m) return;
+const setCol = (m, hex) => { if (!m) return; if (hex == null) m.color.copy(m.userData.base); else m.color.setHex(hex).convertSRGBToLinear(); };
+export function setPaint(car, idx, variant = car.variant || CARS[0]) {
   const p = PAINTS[idx] || PAINTS[0];
-  if (p.color == null) m.color.copy(m.userData.base);
-  else m.color.setHex(p.color).convertSRGBToLinear();
+  setCol(car.mats.AS2_Blue, p.color ?? variant.paint);
+}
+// zastosuj wersję: widoczność części aero, felgi, zaciski, lakier
+export function applyVariant(car, variant, paintIdx = 0) {
+  car.variant = variant;
+  for (const n of AERO) { const o = car.model.getObjectByName(n); if (o) o.visible = !variant.hide.includes(n); }
+  setCol(car.mats.Rim, variant.rim);
+  setCol(car.mats.Caliper, variant.caliper);
+  setPaint(car, paintIdx, variant);
 }
 
 // Rywale: klony ze współdzieloną geometrią, uproszczonym (ukrytym) wnętrzem i własnym lakierem.
-export function makeRival(player, colorHex, name) {
+export function makeRival(player, colorHex, name, variant) {
   const model = player.model.clone(true);
   const paint = player.mats.AS2_Blue.clone();
-  paint.color.setHex(colorHex).convertSRGBToLinear();
+  paint.userData.base = player.mats.AS2_Blue.userData.base;
+  const rim = player.mats.Rim.clone(), cal = player.mats.Caliper.clone();
+  rim.userData.base = player.mats.Rim.userData.base; cal.userData.base = player.mats.Caliper.userData.base;
   const tail = player.mats.AS2_Tail ? player.mats.AS2_Tail.clone() : null;
   const glass = player.mats.AS2_Glass.clone();
   glass.color.setRGB(0.02, 0.03, 0.04);
@@ -150,14 +180,17 @@ export function makeRival(player, colorHex, name) {
     if (hide.test(o.name)) o.visible = false;
     if (!o.isMesh) return;
     if (o.material === player.mats.AS2_Blue) o.material = paint;
+    else if (o.material === player.mats.Rim) o.material = rim;
+    else if (o.material === player.mats.Caliper) o.material = cal;
     else if (tail && o.material === player.mats.AS2_Tail) o.material = tail;
     else if (o.material === player.mats.AS2_Glass) o.material = glass;
     o.castShadow = o.material !== glass && !/Part_Caliper|Part_Disc|Hub/.test(o.name);
     o.receiveShadow = false;
   });
   const car = wrapCar(model, name);
-  car.mats = {AS2_Tail: tail, AS2_Blue: paint};
+  car.mats = {AS2_Tail: tail, AS2_Blue: paint, Rim: rim, Caliper: cal};
   if (tail) tail.userData.base = player.mats.AS2_Tail.userData.base;
+  applyVariant(car, {...variant, paint: colorHex}, 0);
   return car;
 }
 

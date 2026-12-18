@@ -7,7 +7,7 @@ export const SUN_DIR = new THREE.Vector3(0.62, 0.5, 0.6).normalize(); // ciepłe
 export const shared = {time: {value: 0}};
 
 export function createRenderer(canvas, lowEnd) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias: !lowEnd, powerPreference: 'high-performance'});
+  const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); // MSAA zawsze – bez schodków
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -51,14 +51,15 @@ export function createLights(scene, lowEnd) {
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffeccc, 3.9);
   sun.castShadow = true;
-  const size = lowEnd ? 1024 : 2048;
+  const size = 2048;
   sun.shadow.mapSize.set(size, size);
-  const ext = 48;
+  const ext = 38; // mniejszy obszar = ostrzejsze cienie przy aucie
   Object.assign(sun.shadow.camera, {left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 400});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00035;
   sun.shadow.normalBias = 0.035;
   sun.shadow.radius = 2;
+  sun.shadow.bias = -0.0002;
   scene.add(sun, sun.target);
   // Lokalne światła tunelu – oświetlają też karoserię (stale w scenie, intensywność 0 poza tunelem)
   const tunnelLights = [];
@@ -67,15 +68,20 @@ export function createLights(scene, lowEnd) {
     scene.add(l);
     tunnelLights.push(l);
   }
-  const texel = ext * 2 / size;
   const tmp = new THREE.Vector3();
   return {
     hemi, sun, tunnelLights,
+    setShadowSize(n) { // obniżanie jakości cieni zamiast rozdzielczości obrazu
+      if (sun.shadow.mapSize.x === n) return;
+      sun.shadow.mapSize.set(n, n);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    },
     follow(focus) {
       // cienie tylko blisko gracza; przyciąganie do siatki texeli zmniejsza migotanie
       tmp.copy(focus);
       const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), SUN_DIR.clone().negate(), new THREE.Vector3(0, 1, 0));
       const inv = m.clone().invert();
+      const texel = ext * 2 / sun.shadow.mapSize.x;
       tmp.applyMatrix4(inv);
       tmp.x = Math.round(tmp.x / texel) * texel;
       tmp.y = Math.round(tmp.y / texel) * texel;
@@ -250,6 +256,8 @@ export function prepareMap(gltf, renderer) {
       if (o.material.map) o.material.map.anisotropy = maxAniso;
     }
   });
+  // filtrowanie anizotropowe wszystkich tekstur mapy (ostre pod kątem, bez „mydła” i migotania)
+  root.traverse(o => { if (o.isMesh && o.material.map) { o.material.map.anisotropy = maxAniso; o.material.map.needsUpdate = true; } });
   // Asfalt
   if (mats.Asphalt) asphaltMaterial(mats.Asphalt, maxAniso);
   // Światła tunelu świecą mocniej

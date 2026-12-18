@@ -46,8 +46,14 @@
 <!-- Garaż -->
 <section id="garage" class="screen">
   <div class="gPanel gLeft">
-    <div class="gLabel">Twoje auto</div>
-    <h2>ASTRA SPORT-R</h2>
+    <div class="gLabel">Wybierz auto</div>
+    <div class="carSel">
+      <button id="carPrev" aria-label="Poprzednie auto">◀</button>
+      <div><h2 id="carName">ASTRA SPORT R</h2><div class="carTag" id="carTag"></div></div>
+      <button id="carNext" aria-label="Następne auto">▶</button>
+    </div>
+    <div class="carDesc" id="carDesc"></div>
+    <div class="bars" id="bars"></div>
     <div class="specs" id="specs"></div>
     <div class="gLabel">Lakier</div>
     <div class="swatches" id="swatches"></div>
@@ -76,24 +82,25 @@
 
 <!-- HUD -->
 <section id="hud" class="hidden">
-  <div class="hTL">
-    <div class="pair"><div><span class="lab">POZ</span><b id="hPos">1</b><span class="of" id="hPosOf">/4</span></div>
-    <div><span class="lab">OKR</span><b id="hLap">1</b><span class="of">/3</span></div></div>
+  <div class="hTL panel">
+    <div class="hTop">
+      <div class="big"><span class="lab">POZYCJA</span><b id="hPos">1</b><span class="of" id="hPosOf">/4</span></div>
+      <div class="big"><span class="lab">OKRĄŻENIE</span><b id="hLap">1</b><span class="of">/3</span></div>
+    </div>
     <div class="drivers" id="hDrivers"></div>
   </div>
-  <div class="hTC">
+  <div class="hTC panel">
     <div class="lab">CZAS</div>
     <div class="timer" id="hTime">00:00.00</div>
-    <div class="small">Okrążenie <span id="hLapTime">00:00.00</span> · Najlepsze <span id="hBest">--:--.--</span></div>
-    <div class="small" id="hSplit"></div>
+    <div class="tRow"><span>Okrążenie</span><b id="hLapTime">00:00.00</b><span>Rekord</span><b id="hBest" class="gold">--:--.--</b></div>
+    <div id="hSplit" class="split"></div>
   </div>
-  <canvas id="minimap" width="220" height="220"></canvas>
-  <div class="hBR">
-    <div class="rpm"><i id="hRpm"></i></div>
-    <div class="spd"><b id="hSpeed">0</b><span>km/h</span></div>
-    <div class="gear" id="hGear">N</div>
+  <div class="hTR">
+    <canvas id="minimap" width="300" height="300"></canvas>
+    <div class="prog panel"><div class="lab">POSTĘP WYŚCIGU</div><div class="track" id="hProg"></div></div>
   </div>
-  <div id="wrongWay" class="hidden">JEDZIESZ POD PRĄD!</div>
+  <canvas id="gauge" width="512" height="512"></canvas>
+  <div id="wrongWay" class="hidden">⚠ JEDZIESZ POD PRĄD!</div>
   <div id="toast"></div>
   <button id="btnPauseTouch" class="tbtn tpause" aria-label="Pauza">II</button>
 </section>
